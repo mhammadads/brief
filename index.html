@@ -371,7 +371,7 @@
         background:#F7F7F4; border:1px solid #E3E4E0; border-radius:8px;
         padding:8px 12px; margin-top:4px; line-height:1.7;
       }
-      #pdfSheet .p-a.empty{ color:#9AA1AD; background:#fff; border-style:dashed; }
+      #pdfSheet .p-a.empty{ color:#B9BEC7; background:#FBFBF9; border:1px solid #EDEEF0; font-size:13.5px; font-style:italic; }
       #pdfSheet .p-foot{
         padding:16px 36px 26px;
         font-size:14px; font-weight:700; color:#3D434E;
@@ -1082,7 +1082,7 @@
             var a = answerString(qi);
             return '<div class="p-qa">'
                   + '<div class="p-q"><span class="n">' + num + '.</span> ' + esc(flat[qi].label) + '</div>'
-                  + '<div class="p-a' + (a ? "" : " empty") + '">' + esc(a || "— لم تتم الإجابة —") + '</div>'
+                  + '<div class="p-a' + (a ? "" : " empty") + '">' + esc(a || "لم تتم الإجابة") + '</div>'
                   + '</div>';
           }
           html += '<div class="p-sec">الأسئلة الأساسية</div>';
@@ -1096,7 +1096,7 @@
           }
           var nt = notesEl.value.trim();
           html += '<div class="p-sec">عايز تضيف حاجة؟</div>';
-          html += '<div class="p-qa"><div class="p-a' + (nt ? "" : " empty") + '">' + esc(nt || "— لم تتم الإجابة —") + '</div></div>';
+          html += '<div class="p-qa"><div class="p-a' + (nt ? "" : " empty") + '">' + esc(nt || "لم تتم الإجابة") + '</div></div>';
           html += '</div>';
           html += '<div class="p-foot"><span>محمود حماد · Aim Up · سوشيال بيبيع</span><span>بريف عميل جديد</span></div>';
           sheet.innerHTML = html;
@@ -1124,21 +1124,64 @@
             var imgW = pageW;
             var pxPerMm = canvas.width / imgW;
             var pagePx = Math.floor(pageH * pxPerMm);
-            var rendered = 0, page = 0;
-            while (rendered < canvas.height) {
-              var sliceH = Math.min(pagePx, canvas.height - rendered);
+            var scaleY = canvas.height / sheet.offsetHeight;
+            // Keep-together units (canvas px): each question + its answer is one
+            // unit; a section heading joins the question after it; the footer
+            // joins the last unit. Slices cut only BETWEEN units, never inside
+            // a question, and never leave a trailing page with just the footer.
+            var units = [];
+            var pendingHead = null;
+            sheet.querySelectorAll(".p-sec, .p-qa, .p-foot").forEach(function(el){
+              var top = Math.round(el.offsetTop * scaleY);
+              var bottom = Math.round((el.offsetTop + el.offsetHeight) * scaleY);
+              if (el.classList.contains("p-sec")) { pendingHead = top; return; }
+              if (el.classList.contains("p-foot")) {
+                if (units.length) units[units.length - 1].end = Math.max(units[units.length - 1].end, bottom);
+                return;
+              }
+              var start = (pendingHead !== null) ? pendingHead : top;
+              pendingHead = null;
+              if (!units.length) units.push({ start: 0, end: bottom });
+              else units.push({ start: start, end: bottom });
+            });
+            if (!units.length) units.push({ start: 0, end: canvas.height });
+            units[units.length - 1].end = canvas.height;
+            var page = 0;
+            function addSlice(from, to){
+              var sliceH = to - from;
+              if (sliceH <= 0) return;
               var slice = document.createElement("canvas");
               slice.width = canvas.width;
               slice.height = sliceH;
               var ctx = slice.getContext("2d");
               ctx.fillStyle = "#FFFFFF";
               ctx.fillRect(0, 0, slice.width, slice.height);
-              ctx.drawImage(canvas, 0, rendered, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+              ctx.drawImage(canvas, 0, from, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
               var img = slice.toDataURL("image/jpeg", 0.92);
               if (page > 0) pdf.addPage();
               pdf.addImage(img, "JPEG", 0, 0, imgW, sliceH / pxPerMm);
-              rendered += sliceH;
               page++;
+            }
+            var i = 0;
+            while (i < units.length) {
+              var pageStart = units[i].start;
+              var pageEnd = pageStart;
+              var j = i;
+              while (j < units.length && units[j].end - pageStart <= pagePx) { pageEnd = units[j].end; j++; }
+              if (j === i) {
+                // One question taller than a whole page (very long answer):
+                // it has to split — fall back to fixed cuts inside it only.
+                var from = units[i].start;
+                while (from < units[i].end) {
+                  var to = Math.min(from + pagePx, units[i].end);
+                  addSlice(from, to);
+                  from = to;
+                }
+                i++;
+              } else {
+                addSlice(pageStart, pageEnd);
+                i = j;
+              }
             }
             return pdf;
           });
