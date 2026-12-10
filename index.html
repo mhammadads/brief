@@ -224,6 +224,7 @@
       .other-input{ display:block; margin-top:10px; }
       .link-input{ display:block; margin-top:8px; }
       .link-input:first-of-type{ margin-top:0; }
+      .date-display{ margin-top:6px; font-size:14px; font-weight:700; color:var(--ink-soft); }
 
 
       /* ---------- Privacy, steps, two-page nav ---------- */
@@ -243,7 +244,9 @@
         font-size:14px; font-weight:800; color:var(--muted);
         background:var(--surface); border:1.5px solid var(--line);
         border-radius:99px; padding:8px 6px;
+        cursor:pointer; font-family:inherit;
       }
+      .step-pill:focus{ outline:2px solid var(--focus); outline-offset:1px; }
       .step-pill.active{
         background:var(--navy); color:#fff; border-color:var(--navy);
       }
@@ -346,6 +349,7 @@
         margin-bottom:12px; box-shadow:0 2px 10px rgba(0,0,0,.08);
       }
       .preview-actions .btn-share{ margin-bottom:12px; }
+      .preview-actions .btn-wa{ margin-bottom:12px; background:#25D366; color:#fff; }
       .preview-actions .btn-back{ margin-bottom:0; }
 
       footer{
@@ -358,7 +362,7 @@
 
       /* ---------- PDF sheet (off-screen render target) ---------- */
       #pdfSheet{
-        position:absolute; top:0; left:-10000px;
+        position:fixed; top:0; left:-10000px;
         width:794px;
         background:#FFFFFF; color:#14161A;
         font-family:"Cairo", sans-serif;
@@ -419,8 +423,8 @@
         <div class="privacy-note">الإجابات هنا لتجهيز المراجعة المجانية وعرض الخدمة بس، ومش بتتنشر. ما تكتبش بيانات عملاء في الخانات — رقم تليفونك انت كصاحب النشاط بيتكتب في خانة صاحب القرار بس.</div>
 
         <div class="steps" aria-label="خطوات البريف">
-          <div class="step-pill active" id="step1" aria-current="step">1 · الأسئلة الأساسية</div>
-          <div class="step-pill" id="step2">2 · أسئلة إضافية (اختيارية)</div>
+          <button type="button" class="step-pill active" id="step1" aria-current="step">1 · الأسئلة الأساسية</button>
+          <button type="button" class="step-pill" id="step2">2 · أسئلة إضافية (اختيارية)</button>
         </div>
 
         <div class="spec-card" id="specCard">
@@ -441,8 +445,9 @@
             <input type="text" id="bizName" autocomplete="organization" placeholder="اسم النشاط أو الشركة" />
           </div>
           <div class="field" style="margin:0">
-            <label class="q" for="briefDate">التاريخ</label>
+            <label class="q" for="briefDate">تاريخ ملء البريف</label>
             <input type="date" id="briefDate" />
+            <div class="date-display" id="dateDisplay" aria-live="polite"></div>
           </div>
         </div>
 
@@ -491,6 +496,10 @@
           <button type="button" class="btn-share" id="previewDownloadBtn">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
             <span id="previewDownloadBtnText">تنزيل</span>
+          </button>
+          <button type="button" class="btn-share btn-wa" id="previewShareBtn" style="display:none">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+            <span>إرسال على واتساب</span>
           </button>
           <button type="button" class="btn-back" id="previewBackBtn">رجوع للتعديل</button>
         </div>
@@ -683,7 +692,7 @@
             ], { noOther: true })
           ]},
           { num: "ثانياً", name: "الدفع والعملاء", items: [
-            M("الدفع بيتم إزاي", ["مرة واحدة", "اشتراك شهري أو أسبوعي", "مقدم وباقي", "بعد التنفيذ"], { noOther: true }),
+            M("الدفع بيتم إزاي", ["مرة واحدة", "اشتراك شهري أو أسبوعي", "مقدم وباقي", "بعد التنفيذ", "غير ذلك"], { noOther: true, detailOn: "غير ذلك", detailPh: "اكتب طريقة الدفع هنا… مثلاً: إيجار أسبوعي والدفع بعد التسجيل بـ24 ساعة" }),
             M("طرق الدفع", ["كاش", "محفظة أو إنستاباي", "تحويل بنكي", "دفع أونلاين"], { noOther: true }),
             T("العميل اللي عايزه", { ph: "مين، شغله إيه، ساكن فين؟" }),
             M("عايز الصفحة تجيب إيه", ["رسايل وطلبات", "مكالمات", "حجز ميعاد", "الناس تعرف الخدمة", "العملاء يرجعوا تاني"], { noOther: true }),
@@ -755,6 +764,8 @@
         var previewPagesEl = document.getElementById("previewPages");
         var previewDownloadBtn = document.getElementById("previewDownloadBtn");
         var previewBackBtn = document.getElementById("previewBackBtn");
+        var previewShareBtn = document.getElementById("previewShareBtn");
+        var dateDisplayEl = document.getElementById("dateDisplay");
         var previewStatusEl = document.getElementById("previewStatus");
         var currentPdf = null; // { pdf, pages } of the last built preview
         var sheet = document.getElementById("pdfSheet");
@@ -779,15 +790,105 @@
           dateEl.value = now.getFullYear()+"-"+m+"-"+d;
         } catch(e){}
 
+        // Arabic date display under the date input («10 ديسمبر 2026»)
+        function refreshDateDisplay(){
+          dateDisplayEl.textContent = dateEl.value ? "تاريخ ملء البريف: " + fmtDate(dateEl.value) : "";
+        }
+        dateEl.addEventListener("input", refreshDateDisplay);
+        dateEl.addEventListener("change", refreshDateDisplay);
+
         function esc(s){
           return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
         }
+        var MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+          "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
         function fmtDate(v){
           if (!v) return "—";
           var p = v.split("-");
           if (p.length !== 3) return v;
-          return p[2]+"/"+p[1]+"/"+p[0];
+          var m = parseInt(p[1], 10);
+          if (!m || m < 1 || m > 12) return v;
+          return parseInt(p[2], 10) + " " + MONTHS_AR[m - 1] + " " + p[0];
         }
+        refreshDateDisplay();
+
+        /* ---------- Autosave (localStorage) + leave warning ---------- */
+        var DRAFT_KEY = "aimup-brief-draft-v1";
+        function collectDraft(){
+          var d = { spec: currentSpec, biz: bizNameEl.value, date: dateEl.value, notes: notesEl.value, store: {} };
+          SPEC_ORDER.forEach(function(id){ d.store[id] = store[id]; });
+          return d;
+        }
+        function saveDraft(){
+          try { localStorage.setItem(DRAFT_KEY, JSON.stringify(collectDraft())); } catch(e){}
+        }
+        function restoreDraft(){
+          var raw = null;
+          try { raw = localStorage.getItem(DRAFT_KEY); } catch(e){}
+          if (!raw) return;
+          var d;
+          try { d = JSON.parse(raw); } catch(e){ return; }
+          if (!d || !d.store) return;
+          if (d.spec && SPECS[d.spec]) currentSpec = d.spec;
+          var isStrArr = function(a){
+            if (!Array.isArray(a)) return false;
+            for (var k = 0; k < a.length; k++) if (typeof a[k] !== "string") return false;
+            return true;
+          };
+          SPEC_ORDER.forEach(function(id){
+            var saved = d.store[id];
+            if (!Array.isArray(saved) || saved.length !== store[id].length) return;
+            saved.forEach(function(sv, i){
+              if (!sv || typeof sv !== "object") return;
+              var st = store[id][i];
+              ["text", "other", "detail", "dmName", "dmRole", "dmContact", "dmPhone"].forEach(function(f){
+                if (typeof sv[f] === "string") st[f] = sv[f];
+              });
+              if (isStrArr(sv.sel)) st.sel = sv.sel;
+              if (isStrArr(sv.links) && sv.links.length === st.links.length) st.links = sv.links;
+              if (sv.gsel && typeof sv.gsel === "object" && !Array.isArray(sv.gsel)) {
+                var g = {};
+                for (var key in sv.gsel) if (isStrArr(sv.gsel[key])) g[key] = sv.gsel[key];
+                st.gsel = g;
+              }
+            });
+          });
+          if (typeof d.biz === "string") bizNameEl.value = d.biz;
+          if (typeof d.date === "string" && d.date) dateEl.value = d.date;
+          if (typeof d.notes === "string") notesEl.value = d.notes;
+          document.querySelectorAll(".spec-btn").forEach(function(b){
+            b.setAttribute("aria-pressed", b.getAttribute("data-spec") === currentSpec ? "true" : "false");
+          });
+          refreshDateDisplay();
+        }
+        function hasAnswers(){
+          if (bizNameEl.value.trim() || notesEl.value.trim()) return true;
+          for (var si = 0; si < SPEC_ORDER.length; si++) {
+            var arr = store[SPEC_ORDER[si]];
+            for (var j = 0; j < arr.length; j++) {
+              var st = arr[j];
+              if (st.sel.length || st.text.trim() || st.other.trim() || st.detail.trim()
+                || st.dmName.trim() || st.dmRole.trim() || st.dmContact || st.dmPhone.trim()) return true;
+              for (var li = 0; li < st.links.length; li++) if (st.links[li].trim()) return true;
+              for (var g in st.gsel) if ((st.gsel[g] || []).length) return true;
+            }
+          }
+          return false;
+        }
+        window.addEventListener("beforeunload", function(e){
+          if (!hasAnswers()) return;
+          e.preventDefault();
+          e.returnValue = "";
+        });
+        // Save on any edit: input/change anywhere, plus chip/spec/step clicks
+        document.addEventListener("input", saveDraft);
+        document.addEventListener("change", saveDraft);
+        document.addEventListener("click", function(e){
+          var b = e.target;
+          while (b && !(b.classList && (b.classList.contains("chip") || b.classList.contains("spec-btn") || b.classList.contains("step-pill")))) b = b.parentElement;
+          if (b) saveDraft();
+        });
+        restoreDraft();
 
         /* ---------- Rendering ---------- */
         function chipHTML(qi, kind, val, g){
@@ -1083,20 +1184,24 @@
           var focusable = el.querySelector("input, textarea, button.chip");
           if (focusable) { try { focusable.focus({ preventScroll: true }); } catch(e){} }
         }
-        nextBtn.addEventListener("click", function(){
-          var missing = checkRequired();
-          if (missing.length) { focusMissing(missing); return; }
-          currentPage = 2;
+        function goToPage(n){
+          if (n === 2) {
+            var missing = checkRequired();
+            if (missing.length) { focusMissing(missing); return; }
+            currentPage = 2;
+          } else {
+            currentPage = 1;
+            navErrorEl.classList.remove("show");
+            navErrorEl.textContent = "";
+          }
           renderSpec();
           step1El.scrollIntoView({ behavior: "smooth", block: "start" });
-        });
-        backBtn.addEventListener("click", function(){
-          currentPage = 1;
-          navErrorEl.classList.remove("show");
-          navErrorEl.textContent = "";
-          renderSpec();
-          step1El.scrollIntoView({ behavior: "smooth", block: "start" });
-        });
+          saveDraft();
+        }
+        step1El.addEventListener("click", function(){ if (currentPage !== 1) goToPage(1); });
+        step2El.addEventListener("click", function(){ if (currentPage !== 2) goToPage(2); });
+        nextBtn.addEventListener("click", function(){ goToPage(2); });
+        backBtn.addEventListener("click", function(){ goToPage(1); });
         bizNameEl.addEventListener("input", function(){
           bizFieldEl.classList.remove("field-error");
         });
@@ -1251,8 +1356,16 @@
           previewStatusEl.textContent = msg || "";
           previewStatusEl.className = "status" + (isErr ? " err" : "");
         }
+        function canSharePdf(){
+          try {
+            if (!navigator.share || !navigator.canShare) return false;
+            var f = new File([new Blob([""], { type: "application/pdf" })], "brief.pdf", { type: "application/pdf" });
+            return navigator.canShare({ files: [f] });
+          } catch(e){ return false; }
+        }
         function showPreview(result){
           currentPdf = result;
+          previewShareBtn.style.display = canSharePdf() ? "" : "none";
           previewPagesEl.innerHTML = "";
           result.pages.forEach(function(src, i){
             var im = document.createElement("img");
@@ -1299,6 +1412,25 @@
             downloadPdf(currentPdf.pdf, previewStatusEl);
           } catch(e){
             setPreviewStatus("ما قدرناش ننزّل ملف الـPDF. جرّب تدوس «تنزيل» تاني، ولو المشكلة فضلت موجودة ابعتلنا على واتساب وقولنا إن تنزيل الـPDF مش شغال.", true);
+          }
+        });
+        previewShareBtn.addEventListener("click", function(){
+          if (!currentPdf) return;
+          try {
+            var blob = currentPdf.pdf.output("blob");
+            var file = new File([blob], fileName(), { type: "application/pdf" });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              navigator.share({ files: [file] }).then(function(){
+                setPreviewStatus("تمام. لو اخترت واتساب، اتأكد إن الملف وصل في الشات.");
+              }).catch(function(e){
+                if (e && e.name === "AbortError") return;
+                setPreviewStatus("المشاركة ما اشتغلتش من المتصفح ده. جرّب تدوس «تنزيل» وتبعت الملف من واتساب.", true);
+              });
+            } else {
+              setPreviewStatus("المشاركة مش مدعومة من المتصفح ده. دوس «تنزيل» وتبعت الملف من واتساب.", true);
+            }
+          } catch(e){
+            setPreviewStatus("المشاركة ما اشتغلتش من المتصفح ده. جرّب تدوس «تنزيل» وتبعت الملف من واتساب.", true);
           }
         });
         previewBackBtn.addEventListener("click", function(){
