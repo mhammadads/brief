@@ -304,6 +304,7 @@
         margin-bottom:16px;
       }
       .nav-note{ margin:10px 0 0; text-align:center; font-size:13.5px; color:var(--muted); font-weight:600; }
+      .nav-note.warn{ color:#B4463A; }
 
       /* ---------- Submit ---------- */
       .submit-card{
@@ -445,8 +446,7 @@
             <input type="text" id="bizName" autocomplete="organization" placeholder="اسم النشاط أو الشركة" />
           </div>
           <div class="field" style="margin:0">
-            <label class="q" for="briefDate">تاريخ ملء البريف</label>
-            <input type="date" id="briefDate" />
+            <input type="hidden" id="briefDate" />
             <div class="date-display" id="dateDisplay" aria-live="polite"></div>
           </div>
         </div>
@@ -692,7 +692,7 @@
             ], { noOther: true })
           ]},
           { num: "ثانياً", name: "الدفع والعملاء", items: [
-            M("الدفع بيتم إزاي", ["مرة واحدة", "اشتراك شهري أو أسبوعي", "مقدم وباقي", "بعد التنفيذ", "غير ذلك"], { noOther: true, detailOn: "غير ذلك", detailPh: "اكتب طريقة الدفع هنا… مثلاً: إيجار أسبوعي والدفع بعد التسجيل بـ24 ساعة" }),
+            M("الدفع بيتم إزاي", ["مرة واحدة", "اشتراك شهري", "دفع أسبوعي", "مقدم وباقي", "بعد التنفيذ", "غير ذلك"], { noOther: true, detailOn: "غير ذلك", detailPh: "اكتب طريقة الدفع هنا… مثلاً: إيجار أسبوعي والدفع بعد التسجيل بـ24 ساعة" }),
             M("طرق الدفع", ["كاش", "محفظة أو إنستاباي", "تحويل بنكي", "دفع أونلاين"], { noOther: true }),
             T("العميل اللي عايزه", { ph: "مين، شغله إيه، ساكن فين؟" }),
             M("عايز الصفحة تجيب إيه", ["رسايل وطلبات", "مكالمات", "حجز ميعاد", "الناس تعرف الخدمة", "العملاء يرجعوا تاني"], { noOther: true }),
@@ -981,6 +981,7 @@
           submitCardEl.style.display = currentPage === 2 ? "" : "none";
           nextBtn.style.display = currentPage === 1 ? "" : "none";
           backBtn.style.display = currentPage === 2 ? "" : "none";
+          navNoteEl.classList.remove("warn");
           navNoteEl.textContent = currentPage === 1
             ? "بعد الأسئلة الأساسية هتلاقي أسئلة إضافية اختيارية، وتقدر تنزّل البريف بعدها على طول."
             : "";
@@ -1187,7 +1188,12 @@
         function goToPage(n){
           if (n === 2) {
             var missing = checkRequired();
-            if (missing.length) { focusMissing(missing); return; }
+            if (missing.length) {
+              navNoteEl.textContent = "كمّل الأسئلة الإجبارية (" + missing.length + (missing.length === 1 ? " ناقص" : " ناقصة") + ") عشان تنتقل للصفحة التانية.";
+              navNoteEl.classList.add("warn");
+              focusMissing(missing);
+              return;
+            }
             currentPage = 2;
           } else {
             currentPage = 1;
